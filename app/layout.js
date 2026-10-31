@@ -21,7 +21,7 @@ const sora = Sora({
 
 export const metadata = {
   title: {
-    default: "ForgeFuel — Sports Nutrition & Performance Supplements",
+    default: "ForgeFuel - Sports Nutrition & Performance Supplements",
     template: "%s | ForgeFuel",
   },
   description:

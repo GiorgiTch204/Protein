@@ -65,7 +65,7 @@ export function ProductCard({ product, rating, reviewCount }) {
     setJustAdded(true);
     toast({
       title: "Added to cart",
-      description: `${product.title}${selectedVariant?.flavor ? ` — ${selectedVariant.flavor}` : ""}`,
+      description: `${product.title}${selectedVariant?.flavor ? ` - ${selectedVariant.flavor}` : ""}`,
     });
     setTimeout(() => setJustAdded(false), 1400);
   }

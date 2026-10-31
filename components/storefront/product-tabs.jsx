@@ -64,11 +64,11 @@ function SupplementFactsPanel({ product }) {
       </h3>
       <div className="flex justify-between border-b border-foreground/30 py-1.5 text-sm">
         <span>Serving Size</span>
-        <span className="font-semibold">{product.servingSize ?? "—"}</span>
+        <span className="font-semibold">{product.servingSize ?? "-"}</span>
       </div>
       <div className="flex justify-between border-b-4 border-foreground py-1.5 text-sm">
         <span>Servings Per Container</span>
-        <span className="font-semibold">{product.servingsPerContainer ?? "—"}</span>
+        <span className="font-semibold">{product.servingsPerContainer ?? "-"}</span>
       </div>
 
       <div className="py-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">

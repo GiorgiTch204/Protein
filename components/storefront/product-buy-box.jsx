@@ -57,7 +57,7 @@ export function ProductBuyBox({ product }) {
     addItem(product, selectedVariant, quantity);
     toast({
       title: "Added to cart",
-      description: `${quantity} × ${product.title}${selectedVariant?.flavor ? ` — ${selectedVariant.flavor}` : ""}`,
+      description: `${quantity} × ${product.title}${selectedVariant?.flavor ? ` - ${selectedVariant.flavor}` : ""}`,
     });
   }
 

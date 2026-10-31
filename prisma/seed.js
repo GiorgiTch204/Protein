@@ -61,7 +61,7 @@ async function main() {
       title: "Creapure Creatine Monohydrate",
       slug: "creapure-creatine-monohydrate",
       description:
-        "Pure, micronized Creapure creatine monohydrate — the gold-standard, third-party tested creatine for strength, power output, and lean mass gains.",
+        "Pure, micronized Creapure creatine monohydrate - the gold-standard, third-party tested creatine for strength, power output, and lean mass gains.",
       category: "CREATINE",
       images: [
         "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=1200&q=80",
@@ -75,7 +75,7 @@ async function main() {
       activeIngredients: [{ name: "Creapure Creatine Monohydrate", amountMg: 5000 }],
       macros: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 },
       usageInstructions:
-        "Mix one scoop (5g) daily with water or your post-workout shake. No loading phase required — consistency matters more than timing.",
+        "Mix one scoop (5g) daily with water or your post-workout shake. No loading phase required - consistency matters more than timing.",
       safetyNotes:
         "Stay well hydrated while supplementing with creatine. Not recommended for individuals with pre-existing kidney conditions without medical guidance.",
       variants: [

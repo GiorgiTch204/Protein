@@ -77,7 +77,7 @@ export function CheckoutWizard() {
   if (items.length === 0 && !placed) {
     return (
       <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border py-16 text-center">
-        <p className="text-muted-foreground">Your cart is empty — add something before checking out.</p>
+        <p className="text-muted-foreground">Your cart is empty - add something before checking out.</p>
         <Button asChild>
           <Link href="/products">Browse products</Link>
         </Button>
@@ -93,7 +93,7 @@ export function CheckoutWizard() {
         </div>
         <h2 className="font-display text-2xl font-bold">Order confirmed</h2>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Thanks, {shipping.fullName.split(" ")[0] || "athlete"} — your order is being prepared for shipment to{" "}
+          Thanks, {shipping.fullName.split(" ")[0] || "athlete"} - your order is being prepared for shipment to{" "}
           {shipping.city}.
         </p>
         <Button onClick={() => router.push("/products")}>Continue Shopping</Button>
@@ -178,7 +178,7 @@ function Field({ label, ...props }) {
 function ShippingStep({ shipping, onChange }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Full name" value={shipping.fullName} onChange={(e) => onChange("fullName", e.target.value)} placeholder="Luka Danelia" />
+      <Field label="Full name" value={shipping.fullName} onChange={(e) => onChange("fullName", e.target.value)} placeholder="Giorgi Tcheisvhili" />
       <Field label="Phone" value={shipping.phone} onChange={(e) => onChange("phone", e.target.value)} placeholder="+995 5xx xxx xxx" />
       <Field className="sm:col-span-2" label="Address line 1" value={shipping.line1} onChange={(e) => onChange("line1", e.target.value)} placeholder="Street and number" />
       <Field className="sm:col-span-2" label="Address line 2 (optional)" value={shipping.line2} onChange={(e) => onChange("line2", e.target.value)} placeholder="Apartment, suite, etc." />
@@ -255,7 +255,7 @@ function PaymentStep({ submitting }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2 rounded-lg border border-dashed border-border bg-secondary/30 p-4 text-sm text-muted-foreground">
         <Lock className="h-4 w-4 shrink-0" />
-        Payment integration placeholder — wire this panel up to Stripe Elements (or your PSP
+        Payment integration placeholder - wire this panel up to Stripe Elements (or your PSP
         of choice) using the keys in <code className="rounded bg-muted px-1 py-0.5">.env</code>.
       </div>
       <Field label="Card number" placeholder="4242 4242 4242 4242" disabled />

@@ -48,7 +48,7 @@ async function FeaturedGrid() {
   if (products.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-        No products yet — run <code className="rounded bg-muted px-1.5 py-0.5">npm run prisma:seed</code> to load
+        No products yet - run <code className="rounded bg-muted px-1.5 py-0.5">npm run prisma:seed</code> to load
         sample data.
       </p>
     );
@@ -83,7 +83,7 @@ function Hero() {
             Earn the results.
           </h1>
           <p className="mt-5 max-w-md text-balance text-muted-foreground">
-            Premium whey protein, Creapure creatine, and clinically dosed pre-workouts — built for
+            Premium whey protein, Creapure creatine, and clinically dosed pre-workouts - built for
             lifters who demand proof, not hype.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">

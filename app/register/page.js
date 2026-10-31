@@ -83,7 +83,7 @@ export default function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className={inputClass}
-                placeholder="Luka Danelia"
+                placeholder="Giorgi Tcheisvhili"
               />
             </label>
 
