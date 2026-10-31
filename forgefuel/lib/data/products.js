@@ -1,0 +1,71 @@
+import { prisma } from "@/lib/prisma";
+
+/** Average rating + count for a product, computed from its reviews. */
+function withRatingSummary(product) {
+  const reviews = product.reviews ?? [];
+  const reviewCount = reviews.length;
+  const rating = reviewCount
+    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+    : null;
+  const { reviews: _omit, ...rest } = product;
+  return { ...rest, rating, reviewCount };
+}
+
+export async function getFeaturedProducts(limit = 8) {
+  const products = await prisma.product.findMany({
+    where: { isFeatured: true, isAvailable: true },
+    include: { variants: true, reviews: { select: { rating: true } } },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+  });
+  return products.map(withRatingSummary);
+}
+
+export async function getProducts({ category, search, sort } = {}) {
+  const where = {
+    isAvailable: true,
+    ...(category ? { category } : {}),
+    ...(search
+      ? { title: { contains: search, mode: "insensitive" } }
+      : {}),
+  };
+
+  const orderBy =
+    sort === "price-asc"
+      ? { basePrice: "asc" }
+      : sort === "price-desc"
+      ? { basePrice: "desc" }
+      : { createdAt: "desc" };
+
+  const products = await prisma.product.findMany({
+    where,
+    include: { variants: true, reviews: { select: { rating: true } } },
+    orderBy,
+  });
+  return products.map(withRatingSummary);
+}
+
+export async function getProductBySlug(slug) {
+  const product = await prisma.product.findUnique({
+    where: { slug },
+    include: {
+      variants: true,
+      reviews: { include: { user: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!product) return null;
+  return withRatingSummary(product);
+}
+
+export async function getRelatedProducts(product, limit = 4) {
+  const products = await prisma.product.findMany({
+    where: {
+      category: product.category,
+      id: { not: product.id },
+      isAvailable: true,
+    },
+    include: { variants: true, reviews: { select: { rating: true } } },
+    take: limit,
+  });
+  return products.map(withRatingSummary);
+}
