@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { serializeProduct } from "@/lib/serialize";
 import { ProductForm } from "@/components/admin/product-form";
 
 export const metadata = { title: "Edit Product" };
@@ -15,7 +16,7 @@ export default async function EditProductPage({ params }) {
         <h1 className="font-display text-2xl font-bold">Edit Product</h1>
         <p className="text-sm text-muted-foreground">{product.title}</p>
       </div>
-      <ProductForm product={JSON.parse(JSON.stringify(product))} />
+      <ProductForm product={serializeProduct(product)} />
     </div>
   );
 }

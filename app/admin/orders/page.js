@@ -13,9 +13,6 @@ export default async function AdminOrdersPage() {
     return <DbSetupNotice title="Can't load orders" />;
   }
 
-  // Serialize Decimal fields for the client component.
-  const serialized = JSON.parse(JSON.stringify(orders));
-
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -25,7 +22,7 @@ export default async function AdminOrdersPage() {
         </p>
       </div>
 
-      <OrdersTable initialOrders={serialized} />
+      <OrdersTable initialOrders={orders} />
     </div>
   );
 }

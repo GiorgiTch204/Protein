@@ -150,6 +150,11 @@ Visit `http://localhost:3000`.
 
 Sign in at `/login`, then visit `/admin` with the admin account.
 
+New shoppers can self-register at `/register` (creates a `CUSTOMER` account via
+`POST /api/auth/register` and signs them straight in). There's no public admin signup — admin
+accounts are seeded via `prisma/seed.js` or promoted directly in the database
+(`UPDATE users SET role = 'ADMIN' WHERE email = '...'`, or via Prisma Studio).
+
 ## Notable Implementation Details
 
 - **RBAC:** `middleware.js` + `auth.config.js` guard `/admin/**` for `ADMIN` only and
