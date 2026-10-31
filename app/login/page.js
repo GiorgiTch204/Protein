@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
+import { signIn, getSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
@@ -26,14 +26,21 @@ export default function LoginPage() {
       redirect: false,
     });
 
-    setLoading(false);
-
     if (res?.error) {
+      setLoading(false);
       setError("Invalid email or password.");
       return;
     }
 
-    router.push(searchParams.get("callbackUrl") || "/");
+    // signIn() doesn't return the session/role directly, so fetch it to
+    // decide where to send the person: an explicit callbackUrl (e.g. they
+    // were redirected here from /checkout) always wins; otherwise admins
+    // land on the admin dashboard and everyone else lands on the home page.
+    const callbackUrl = searchParams.get("callbackUrl");
+    const session = await getSession();
+
+    setLoading(false);
+    router.push(callbackUrl || (session?.user?.role === "ADMIN" ? "/admin" : "/"));
     router.refresh();
   }
 

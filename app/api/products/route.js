@@ -50,6 +50,13 @@ const createProductSchema = z.object({
   basePrice: z.number().positive(),
   discountPrice: z.number().positive().nullable().optional(),
   stockCount: z.number().int().min(0).default(0),
+  lowStockAt: z.number().int().min(0).default(10),
+  isFeatured: z.boolean().default(false),
+  isAvailable: z.boolean().default(true),
+  servingSize: z.string().nullable().optional(),
+  servingsPerContainer: z.number().int().min(0).nullable().optional(),
+  usageInstructions: z.string().nullable().optional(),
+  safetyNotes: z.string().nullable().optional(),
 });
 
 /** POST /api/products — admin-only product creation. */
@@ -66,11 +73,29 @@ export async function POST(request) {
   }
 
   const data = parsed.data;
-  const slug = slugify(data.title);
+  const baseSlug = slugify(data.title);
 
-  const product = await prisma.product.create({
-    data: { ...data, slug },
-  });
+  try {
+    // Guard against two products slugifying to the same value (e.g. two
+    // products both titled "Whey Protein") by appending a short suffix on
+    // collision rather than letting the unique constraint 500 the request.
+    let slug = baseSlug;
+    let attempt = 0;
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      const existing = await prisma.product.findUnique({ where: { slug }, select: { id: true } });
+      if (!existing) break;
+      attempt += 1;
+      slug = `${baseSlug}-${attempt + 1}`;
+    }
 
-  return NextResponse.json({ product }, { status: 201 });
+    const product = await prisma.product.create({
+      data: { ...data, slug },
+    });
+
+    return NextResponse.json({ product }, { status: 201 });
+  } catch (e) {
+    console.error("[POST /api/products] failed to create product:", e.message);
+    return NextResponse.json({ error: "Failed to create product" }, { status: 500 });
+  }
 }

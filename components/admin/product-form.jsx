@@ -17,21 +17,28 @@ const CATEGORIES = [
   "APPAREL",
 ];
 
-function Field({ label, children }) {
+function Field({ label, hint, children }) {
   return (
     <label className="flex flex-col gap-1.5 text-sm">
       <span className="font-medium">{label}</span>
       {children}
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </label>
   );
 }
 
 const inputClass =
   "h-11 rounded-lg border border-input bg-background px-3.5 text-sm outline-none focus:border-surge focus:ring-2 focus:ring-ring/30";
+const textareaClass =
+  "rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm outline-none focus:border-surge focus:ring-2 focus:ring-ring/30";
 
 /**
- * Shared form for creating and editing products.
- * `product` is undefined for create mode, or an existing product for edit mode.
+ * Shared form for creating and editing a product's own fields.
+ * `product` is undefined for create mode, or an existing product for edit
+ * mode. Variant (flavor/size/stock) management is a separate component,
+ * `VariantsManager`, shown alongside this one on the edit page — variants
+ * belong to an existing product, so they can't be created until the base
+ * product itself exists.
  */
 export function ProductForm({ product }) {
   const router = useRouter();
@@ -44,7 +51,14 @@ export function ProductForm({ product }) {
     basePrice: product?.basePrice ?? "",
     discountPrice: product?.discountPrice ?? "",
     stockCount: product?.stockCount ?? 0,
+    lowStockAt: product?.lowStockAt ?? 10,
     imageUrl: product?.images?.[0] ?? "",
+    isFeatured: product?.isFeatured ?? false,
+    isAvailable: product?.isAvailable ?? true,
+    servingSize: product?.servingSize ?? "",
+    servingsPerContainer: product?.servingsPerContainer ?? "",
+    usageInstructions: product?.usageInstructions ?? "",
+    safetyNotes: product?.safetyNotes ?? "",
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -61,9 +75,16 @@ export function ProductForm({ product }) {
       description: form.description,
       category: form.category,
       basePrice: parseFloat(form.basePrice),
-      discountPrice: form.discountPrice ? parseFloat(form.discountPrice) : null,
+      discountPrice: form.discountPrice !== "" ? parseFloat(form.discountPrice) : null,
       stockCount: parseInt(form.stockCount, 10) || 0,
+      lowStockAt: parseInt(form.lowStockAt, 10) || 0,
       images: form.imageUrl ? [form.imageUrl] : [],
+      isFeatured: form.isFeatured,
+      isAvailable: form.isAvailable,
+      servingSize: form.servingSize || null,
+      servingsPerContainer: form.servingsPerContainer !== "" ? parseInt(form.servingsPerContainer, 10) : null,
+      usageInstructions: form.usageInstructions || null,
+      safetyNotes: form.safetyNotes || null,
     };
 
     try {
@@ -75,13 +96,19 @@ export function ProductForm({ product }) {
           body: JSON.stringify(payload),
         }
       );
-      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ? JSON.stringify(data.error) : "Failed to save product");
 
       toast({ title: isEdit ? "Product updated" : "Product created" });
-      router.push("/admin/products");
-      router.refresh();
-    } catch {
-      toast({ title: "Something went wrong", variant: "destructive" });
+
+      if (isEdit) {
+        router.refresh();
+      } else {
+        // New products get variants added on the edit page, not here.
+        router.push(`/admin/products/${data.product.id}`);
+      }
+    } catch (err) {
+      toast({ title: "Something went wrong", description: err.message, variant: "destructive" });
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +134,7 @@ export function ProductForm({ product }) {
               value={form.description}
               onChange={(e) => update("description", e.target.value)}
               rows={4}
-              className="rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm outline-none focus:border-surge focus:ring-2 focus:ring-ring/30"
+              className={textareaClass}
             />
           </Field>
 
@@ -131,7 +158,7 @@ export function ProductForm({ product }) {
                 value={form.imageUrl}
                 onChange={(e) => update("imageUrl", e.target.value)}
                 className={inputClass}
-                placeholder="https://…"
+                placeholder="https://..."
               />
             </Field>
 
@@ -158,7 +185,7 @@ export function ProductForm({ product }) {
               />
             </Field>
 
-            <Field label="Stock Count">
+            <Field label="Stock Count" hint="Used directly for products with no variants.">
               <input
                 required
                 type="number"
@@ -168,13 +195,82 @@ export function ProductForm({ product }) {
                 className={inputClass}
               />
             </Field>
+
+            <Field label="Low Stock Alert Threshold" hint="Flags on the dashboard at or below this count.">
+              <input
+                required
+                type="number"
+                min="0"
+                value={form.lowStockAt}
+                onChange={(e) => update("lowStockAt", e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+
+            <Field label="Serving Size (optional)">
+              <input
+                value={form.servingSize}
+                onChange={(e) => update("servingSize", e.target.value)}
+                className={inputClass}
+                placeholder="1 scoop (30g)"
+              />
+            </Field>
+
+            <Field label="Servings Per Container (optional)">
+              <input
+                type="number"
+                min="0"
+                value={form.servingsPerContainer}
+                onChange={(e) => update("servingsPerContainer", e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <Field label="Usage Instructions (optional)">
+            <textarea
+              value={form.usageInstructions}
+              onChange={(e) => update("usageInstructions", e.target.value)}
+              rows={3}
+              className={textareaClass}
+            />
+          </Field>
+
+          <Field label="Safety Notes (optional)">
+            <textarea
+              value={form.safetyNotes}
+              onChange={(e) => update("safetyNotes", e.target.value)}
+              rows={3}
+              className={textareaClass}
+            />
+          </Field>
+
+          <div className="flex flex-wrap gap-6">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={form.isFeatured}
+                onChange={(e) => update("isFeatured", e.target.checked)}
+                className="h-4 w-4 rounded border-input accent-current"
+              />
+              Featured on home page
+            </label>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={form.isAvailable}
+                onChange={(e) => update("isAvailable", e.target.checked)}
+                className="h-4 w-4 rounded border-input accent-current"
+              />
+              Available for purchase
+            </label>
           </div>
 
           <div className="mt-2 flex gap-3">
             <Button type="submit" disabled={submitting}>
-              {submitting ? "Saving…" : isEdit ? "Save Changes" : "Create Product"}
+              {submitting ? "Saving..." : isEdit ? "Save Changes" : "Create Product"}
             </Button>
-            <Button type="button" variant="outline" onClick={() => router.back()}>
+            <Button type="button" variant="outline" onClick={() => router.push("/admin/products")}>
               Cancel
             </Button>
           </div>

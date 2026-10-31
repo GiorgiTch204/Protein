@@ -28,6 +28,8 @@ export function CheckoutWizard() {
   const [stepIndex, setStepIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [placed, setPlaced] = useState(false);
+  const [placeError, setPlaceError] = useState(null);
+  const [orderNumber, setOrderNumber] = useState(null);
 
   const [shipping, setShipping] = useState({
     fullName: "",
@@ -65,13 +67,53 @@ export function CheckoutWizard() {
 
   async function handlePlaceOrder() {
     setSubmitting(true);
-    // Placeholder: wire this up to /api/orders (and a real payment
-    // provider's confirm step) once Stripe/your PSP keys are configured.
-    await new Promise((r) => setTimeout(r, 1200));
-    setSubmitting(false);
-    setPlaced(true);
-    clearCart();
-    toast({ title: "Order placed!", description: "A confirmation email is on its way." });
+    setPlaceError(null);
+
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: items.map((item) => ({
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            titleSnapshot: item.title,
+            flavorSnapshot: item.flavor,
+            sizeSnapshot: item.size,
+          })),
+          shipping: {
+            fullName: shipping.fullName,
+            phone: shipping.phone,
+            line1: shipping.line1,
+            line2: shipping.line2 || undefined,
+            city: shipping.city,
+            postalCode: shipping.postalCode,
+            country: shipping.country,
+          },
+          shippingTotal,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        // Most likely a stock conflict (someone else bought the last unit
+        // between add-to-cart and checkout) or a validation error.
+        throw new Error(data.error || "Couldn't place your order. Please try again.");
+      }
+
+      setOrderNumber(data.order.orderNumber);
+      setPlaced(true);
+      clearCart();
+      toast({ title: "Order placed!", description: `Order ${data.order.orderNumber} confirmed.` });
+    } catch (err) {
+      setPlaceError(err.message);
+      toast({ title: "Order failed", description: err.message, variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (items.length === 0 && !placed) {
@@ -93,10 +135,16 @@ export function CheckoutWizard() {
         </div>
         <h2 className="font-display text-2xl font-bold">Order confirmed</h2>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Thanks, {shipping.fullName.split(" ")[0] || "athlete"} - your order is being prepared for shipment to{" "}
-          {shipping.city}.
+          Thanks, {shipping.fullName.split(" ")[0] || "athlete"} - your order{" "}
+          {orderNumber && <span className="font-semibold text-foreground">{orderNumber}</span>} is being prepared
+          for shipment to {shipping.city}.
         </p>
-        <Button onClick={() => router.push("/products")}>Continue Shopping</Button>
+        <div className="flex gap-3">
+          <Button variant="outline" onClick={() => router.push("/account/orders")}>
+            View my orders
+          </Button>
+          <Button onClick={() => router.push("/products")}>Continue Shopping</Button>
+        </div>
       </div>
     );
   }
@@ -144,7 +192,13 @@ export function CheckoutWizard() {
         </motion.div>
       </AnimatePresence>
 
-      <div className="mt-8 flex items-center justify-between border-t border-border pt-6">
+      {placeError && (
+        <p className="mt-6 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {placeError}
+        </p>
+      )}
+
+      <div className="mt-6 flex items-center justify-between border-t border-border pt-6">
         <Button variant="ghost" onClick={goBack} disabled={stepIndex === 0}>
           Back
         </Button>
@@ -155,7 +209,7 @@ export function CheckoutWizard() {
           </Button>
         ) : (
           <Button onClick={handlePlaceOrder} disabled={submitting}>
-            {submitting ? "Placing order…" : `Place Order · ${formatPrice(grandTotal)}`}
+            {submitting ? "Placing order..." : `Place Order - ${formatPrice(grandTotal)}`}
           </Button>
         )}
       </div>

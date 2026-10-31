@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { useSession, signOut } from "next-auth/react";
 import { Menu, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CartTrigger } from "@/components/storefront/cart-trigger";
+import { UserMenu } from "@/components/storefront/user-menu";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -20,6 +22,7 @@ const NAV_LINKS = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const { data: session } = useSession();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60">
@@ -49,9 +52,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-1">
           <ThemeToggle />
           <CartTrigger />
-          <Button variant="outline" size="sm" className="hidden sm:inline-flex" asChild>
-            <Link href="/login">Sign in</Link>
-          </Button>
+          <UserMenu />
           <Button
             variant="ghost"
             size="icon"
@@ -77,13 +78,40 @@ export function SiteHeader() {
                 {link.label}
               </Link>
             ))}
-            <Link
-              href="/login"
-              onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent"
-            >
-              Sign in
-            </Link>
+            {session?.user ? (
+              <>
+                {session.user.role === "ADMIN" && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setOpen(false)}
+                    className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent"
+                  >
+                    Admin Dashboard
+                  </Link>
+                )}
+                <Link
+                  href="/account"
+                  onClick={() => setOpen(false)}
+                  className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent"
+                >
+                  My Account ({session.user.name})
+                </Link>
+                <button
+                  onClick={() => signOut({ callbackUrl: "/" })}
+                  className="rounded-md px-3 py-2.5 text-left text-sm font-medium text-destructive hover:bg-accent"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent"
+              >
+                Sign in
+              </Link>
+            )}
           </div>
         </nav>
       )}
