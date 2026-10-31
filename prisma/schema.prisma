@@ -170,6 +170,7 @@ model Review {
 
   createdAt DateTime @default(now())
 
+  @@unique([productId, userId])
   @@index([productId])
   @@map("reviews")
 }

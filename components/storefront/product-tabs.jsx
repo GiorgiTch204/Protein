@@ -2,8 +2,18 @@
 
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
+import { ReviewForm } from "@/components/storefront/review-form";
 
-export function ProductTabs({ product }) {
+function initialsFor(name) {
+  if (!name) return "?";
+  const parts = name.trim().split(/\s+/);
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
+
+export function ProductTabs({ product, reviewEligibility }) {
   const hasFacts = product.servingSize || product.macros || product.activeIngredients;
 
   return (
@@ -31,7 +41,14 @@ export function ProductTabs({ product }) {
         </TabsPrimitive.Content>
 
         <TabsPrimitive.Content value="reviews" className="max-w-2xl py-6">
-          <ReviewsList reviews={product.reviews} />
+          <div className="flex flex-col gap-6">
+            <ReviewForm
+              productId={product.id}
+              hasPurchased={reviewEligibility?.hasPurchased ?? false}
+              existingReview={reviewEligibility?.existingReview ?? null}
+            />
+            <ReviewsList reviews={product.reviews} />
+          </div>
         </TabsPrimitive.Content>
       </TabsPrimitive.Root>
     </div>
@@ -120,13 +137,34 @@ function ReviewsList({ reviews = [] }) {
   return (
     <ul className="flex flex-col gap-5">
       {reviews.map((r) => (
-        <li key={r.id} className="border-b border-border pb-4 last:border-0">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold">{r.user?.name ?? "Verified Buyer"}</span>
-            <span className="text-xs text-amber-500">{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
+        <li key={r.id} className="flex gap-3 border-b border-border pb-4 last:border-0">
+          {r.user?.image ? (
+            <img
+              src={r.user.image}
+              alt={r.user?.name ?? "Reviewer"}
+              className="h-9 w-9 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surge-gradient text-xs font-bold text-surge-foreground">
+              {initialsFor(r.user?.name)}
+            </div>
+          )}
+          <div className="flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">{r.user?.name ?? "Verified Buyer"}</span>
+              <span className="text-xs text-amber-500">{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
+            </div>
+            <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+              {r.verifiedPurchase && (
+                <span className="rounded-full bg-success/15 px-2 py-0.5 font-medium text-success">
+                  Verified Purchase
+                </span>
+              )}
+              <span>{new Date(r.createdAt).toLocaleDateString()}</span>
+            </div>
+            {r.title && <p className="mt-1.5 text-sm font-medium">{r.title}</p>}
+            {r.body && <p className="mt-1 text-sm text-muted-foreground">{r.body}</p>}
           </div>
-          {r.title && <p className="mt-1 text-sm font-medium">{r.title}</p>}
-          {r.body && <p className="mt-1 text-sm text-muted-foreground">{r.body}</p>}
         </li>
       ))}
     </ul>

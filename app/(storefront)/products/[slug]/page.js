@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getProductBySlug, getRelatedProducts } from "@/lib/data/products";
+import { auth } from "@/auth";
+import { getProductBySlug, getRelatedProducts, getReviewEligibility } from "@/lib/data/products";
 import { ProductGallery } from "@/components/storefront/product-gallery";
 import { ProductBuyBox } from "@/components/storefront/product-buy-box";
 import { ProductTabs } from "@/components/storefront/product-tabs";
@@ -40,6 +41,14 @@ export default async function ProductDetailPage({ params }) {
   }
   if (!product) notFound();
 
+  let reviewEligibility = { hasPurchased: false, existingReview: null };
+  try {
+    const session = await auth();
+    reviewEligibility = await getReviewEligibility(product.id, session?.user?.id);
+  } catch (e) {
+    console.error("[ProductDetailPage] review eligibility check failed:", e.message);
+  }
+
   return (
     <div className="container py-10">
       <div className="grid gap-10 lg:grid-cols-2">
@@ -47,7 +56,7 @@ export default async function ProductDetailPage({ params }) {
         <ProductBuyBox product={product} />
       </div>
 
-      <ProductTabs product={product} />
+      <ProductTabs product={product} reviewEligibility={reviewEligibility} />
 
       <section className="mt-16">
         <h2 className="mb-6 font-display text-2xl font-bold">You Might Also Like</h2>
