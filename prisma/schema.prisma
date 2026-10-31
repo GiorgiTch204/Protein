@@ -1,0 +1,261 @@
+// ForgeFuel — Prisma schema
+// PostgreSQL database for a sports nutrition / fitness supplement e-commerce platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum ProductCategory {
+  PROTEIN
+  CREATINE
+  PRE_WORKOUT
+  BCAA_EAA
+  MASS_GAINER
+  VITAMIN
+  ACCESSORY
+  APPAREL
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  FAILED
+  REFUNDED
+}
+
+// ---------------------------------------------------------------------------
+// User
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          Role      @default(CUSTOMER)
+  emailVerified DateTime?
+  image         String?
+
+  addresses Address[]
+  orders    Order[]
+  reviews   Review[]
+  cartItems CartItem[]
+
+  createdAt DateTime @updatedAt @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+  @@map("users")
+}
+
+model Address {
+  id         String  @id @default(cuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName   String
+  phone      String
+  line1      String
+  line2      String?
+  city       String
+  region     String?
+  postalCode String
+  country    String  @default("GE")
+  isDefault  Boolean @default(false)
+
+  orders Order[]
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+// ---------------------------------------------------------------------------
+// Catalog
+// ---------------------------------------------------------------------------
+
+model Product {
+  id             String          @id @default(cuid())
+  title          String
+  slug           String          @unique
+  description    String
+  category       ProductCategory
+  brand          String          @default("ForgeFuel")
+  images         String[]
+  basePrice      Decimal         @db.Decimal(10, 2)
+  discountPrice  Decimal?        @db.Decimal(10, 2)
+  stockCount     Int             @default(0)
+  isAvailable    Boolean         @default(true)
+  isFeatured     Boolean         @default(false)
+  lowStockAt     Int             @default(10)
+
+  // Supplement facts / nutrition panel
+  servingSize      String?
+  servingsPerContainer Int?
+  activeIngredients Json? // e.g. [{ "name": "Creapure Creatine Monohydrate", "amountMg": 5000 }]
+  macros           Json? // { "calories": 120, "proteinG": 24, "carbsG": 3, "fatG": 1 }
+  usageInstructions String?
+  safetyNotes       String?
+
+  variants ProductVariant[]
+  reviews  Review[]
+  orderItems OrderItem[]
+  cartItems  CartItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([isAvailable])
+  @@index([isFeatured])
+  @@map("products")
+}
+
+model ProductVariant {
+  id          String  @id @default(cuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  flavor      String? // e.g. "Chocolate Peanut Butter"
+  size        String // e.g. "2kg", "500g", "30 servings"
+  sku         String  @unique
+  priceOffset Decimal @default(0) @db.Decimal(10, 2)
+  stockCount  Int     @default(0)
+  isAvailable Boolean @default(true)
+
+  orderItems OrderItem[]
+  cartItems  CartItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([productId, flavor, size])
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model Review {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int // 1-5
+  title     String?
+  body      String?
+  verifiedPurchase Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+  @@map("reviews")
+}
+
+// ---------------------------------------------------------------------------
+// Cart (server-persisted, mirrors Zustand client store for logged-in users)
+// ---------------------------------------------------------------------------
+
+model CartItem {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  quantity  Int             @default(1)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, productId, variantId])
+  @@index([userId])
+  @@map("cart_items")
+}
+
+// ---------------------------------------------------------------------------
+// Orders
+// ---------------------------------------------------------------------------
+
+model Order {
+  id              String        @id @default(cuid())
+  orderNumber     String        @unique
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  addressId       String?
+  address         Address?      @relation(fields: [addressId], references: [id])
+  status          OrderStatus   @default(PENDING)
+  paymentStatus   PaymentStatus @default(UNPAID)
+  paymentIntentId String?
+
+  subtotal       Decimal @db.Decimal(10, 2)
+  shippingTotal  Decimal @default(0) @db.Decimal(10, 2)
+  discountTotal  Decimal @default(0) @db.Decimal(10, 2)
+  taxTotal       Decimal @default(0) @db.Decimal(10, 2)
+  grandTotal     Decimal @db.Decimal(10, 2)
+
+  shippingName    String
+  shippingPhone   String
+  shippingLine1   String
+  shippingLine2   String?
+  shippingCity    String
+  shippingRegion  String?
+  shippingPostal  String
+  shippingCountry String @default("GE")
+
+  items OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String          @id @default(cuid())
+  orderId   String
+  order     Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product         @relation(fields: [productId], references: [id])
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+
+  titleSnapshot String // denormalized at time of purchase
+  flavorSnapshot String?
+  sizeSnapshot   String?
+  unitPrice     Decimal @db.Decimal(10, 2)
+  quantity      Int
+  lineTotal     Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
